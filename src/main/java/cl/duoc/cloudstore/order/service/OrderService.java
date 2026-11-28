@@ -1,5 +1,6 @@
 package cl.duoc.cloudstore.order.service;
 
+import cl.duoc.cloudstore.order.messaging.OrderEventPublisher;
 import cl.duoc.cloudstore.order.model.Order;
 import cl.duoc.cloudstore.order.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +14,9 @@ public class OrderService {
 
     @Autowired
     private OrderRepository orderRepository;
+
+    @Autowired
+    private OrderEventPublisher orderEventPublisher;
 
     public List<Order> getAllOrders() {
         return orderRepository.findAll();
@@ -29,7 +33,9 @@ public class OrderService {
         if (order.getStatus() == null) {
             order.setStatus("PENDIENTE");
         }
-        return orderRepository.save(order);
+        Order saved = orderRepository.save(order);
+        orderEventPublisher.publishOrderCreated(saved);
+        return saved;
     }
 
     public Order updateOrder(Long id, Order orderDetails) {
